@@ -12,29 +12,29 @@ const MATCH_POP_DURATION := 0.18
 const CARD_BACK := preload("res://assets/tiles/card-back.png")
 
 ## Key is Vector2i(effect_id, color_id).
-## effect: 0 sword, 1 medicine, 2 slow, 3 haste, 4 hammer
+## effect: 0 attack, 1 heal, 2 slow, 3 speed, 4 upgrade
 ## color:  0 blue, 1 yellow, 2 purple, 3 orange
 const TILE_ART := {
-	Vector2i(0, 0): preload("res://assets/tiles/blue-sword.png"),
-	Vector2i(0, 1): preload("res://assets/tiles/yellow-sword.png"),
-	Vector2i(0, 2): preload("res://assets/tiles/purple-sword.png"),
-	Vector2i(0, 3): preload("res://assets/tiles/orange-sword.png"),
-	Vector2i(1, 0): preload("res://assets/tiles/blue-medicine.png"),
-	Vector2i(1, 1): preload("res://assets/tiles/yellow-medicine.png"),
-	Vector2i(1, 2): preload("res://assets/tiles/purple-medicine.png"),
-	Vector2i(1, 3): preload("res://assets/tiles/orange-medicine.png"),
+	Vector2i(0, 0): preload("res://assets/tiles/blue-attack.png"),
+	Vector2i(0, 1): preload("res://assets/tiles/yellow-attack.png"),
+	Vector2i(0, 2): preload("res://assets/tiles/purple-attack.png"),
+	Vector2i(0, 3): preload("res://assets/tiles/orange-attack.png"),
+	Vector2i(1, 0): preload("res://assets/tiles/blue-heal.png"),
+	Vector2i(1, 1): preload("res://assets/tiles/yellow-heal.png"),
+	Vector2i(1, 2): preload("res://assets/tiles/purple-heal.png"),
+	Vector2i(1, 3): preload("res://assets/tiles/orange-heal.png"),
 	Vector2i(2, 0): preload("res://assets/tiles/blue-slow.png"),
 	Vector2i(2, 1): preload("res://assets/tiles/yellow-slow.png"),
 	Vector2i(2, 2): preload("res://assets/tiles/purple-slow.png"),
 	Vector2i(2, 3): preload("res://assets/tiles/orange-slow.png"),
-	Vector2i(3, 0): preload("res://assets/tiles/blue-haste.png"),
-	Vector2i(3, 1): preload("res://assets/tiles/yellow-haste.png"),
-	Vector2i(3, 2): preload("res://assets/tiles/purple-haste.png"),
-	Vector2i(3, 3): preload("res://assets/tiles/orange-haste.png"),
-	Vector2i(4, 0): preload("res://assets/tiles/blue-hammer.png"),
-	Vector2i(4, 1): preload("res://assets/tiles/yellow-hammer.png"),
-	Vector2i(4, 2): preload("res://assets/tiles/purple-hammer.png"),
-	Vector2i(4, 3): preload("res://assets/tiles/orange-hammer.png"),
+	Vector2i(3, 0): preload("res://assets/tiles/blue-speed.png"),
+	Vector2i(3, 1): preload("res://assets/tiles/yellow-speed.png"),
+	Vector2i(3, 2): preload("res://assets/tiles/purple-speed.png"),
+	Vector2i(3, 3): preload("res://assets/tiles/orange-speed.png"),
+	Vector2i(4, 0): preload("res://assets/tiles/blue-upgrade.png"),
+	Vector2i(4, 1): preload("res://assets/tiles/yellow-upgrade.png"),
+	Vector2i(4, 2): preload("res://assets/tiles/purple-upgrade.png"),
+	Vector2i(4, 3): preload("res://assets/tiles/orange-upgrade.png"),
 }
 
 @onready var _face: ColorRect = $Face
