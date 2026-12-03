@@ -16,19 +16,18 @@ Context for the next Cursor agent (or human). Mentor mode: teach and guide; do n
 
 ## Current code reality
 
-**Milestone order:** MVP 1 (done) → **Balance Tools (planned next)** → resume MVP 2 Step 8+.
-
-MVP 2 **Steps 1–7 done** (PR #1 merged):
+MVP 2 **Steps 1–9 done**:
 
 - 6×6; `STARTING_PAIRS`; four-way resolve; color-match lockouts; mana + autofire bonus
-- `Enemy` roster on `Combat`; HUD rows spawned from `enemies` array
-- Win on `all_enemies_defeated`; per-kill `enemy_defeated(enemy)` exists but unused
-- Balance still rough (enemies can overwhelm); tune with Balance Tools → Step 10
-- **No money yet** (Step 8 paused)
+- Battle rolls two profiles from Tank, Cleric, Assassin
+- Specials start after a fixed swing count: Tank 4, Cleric 3, Assassin 5. Then the special timer fills like an attack.
+- +10 gold per kill on the HUD. No shop
+- Color×effect tile PNGs + 128px layout
+- Balance still rough; tune later in Step 10
 
-**Balance Tools:** documented only (BT-0). **No DebugLog / DummyPlayer code in the tree.** An earlier implementation PR was reverted on purpose — implement when the owner starts this milestone.
+**Balance Tools:** documented only (BT-0). **No DebugLog / DummyPlayer code in the tree** (earlier impl reverted). Use for Step 10 measurement when started.
 
-**Next:** Implement BT-1 (Debug Log) then BT-2 (Dummy Player) per Work Plan / Architecture; then BT-3 batch read. Open PR #4 (gold / specials) can wait or rebase after Balance Tools if still needed.
+**Next:** Step 10 tuning — optionally start Balance Tools BT-1/BT-2 first for data-driven numbers.
 
 GitHub: `https://github.com/yaakovb/Memory-Game` (`origin` / `main`).
 
@@ -53,7 +52,7 @@ GitHub: `https://github.com/yaakovb/Memory-Game` (`origin` / `main`).
 
 ## Suggested next implementation slice
 
-Start **Balance Tools BT-1** when asked: Autoload `DebugLog`, wire Board/Combat/Main events, print battle + session summaries. Then BT-2 DummyPlayer via `Board.try_reveal_at`. Do not dump large unrelated rewrites.
+**Step 10** tuning, or start **Balance Tools BT-1** first (DebugLog + DummyPlayer) if you want data before number changes.
 
 ---
 

@@ -5,7 +5,7 @@ Living checklist. Rules: [GAME_DESIGN.md](GAME_DESIGN.md). Structure: [ARCHITECT
 **Godot project:** `memory-game/`  
 **MVP 1 archive:** [archive/MVP_1/](archive/MVP_1/) (Steps 1–12 complete — single enemy, 4×4 unique pairs).
 
-**Last updated:** Balance Tools milestone documented (not implemented yet) — after MVP 1 / before MVP 2 Step 8+. MVP 2 Steps 1–7 remain done.
+**Last updated:** Steps 1–9 done (roster specials + gold + tile art). Next: Step 10 tuning (Balance Tools still planned for measurement).
 
 ---
 
@@ -15,7 +15,7 @@ Living checklist. Rules: [GAME_DESIGN.md](GAME_DESIGN.md). Structure: [ARCHITECT
 | --------- | ----- | ------ |
 | **MVP 1** | Single-enemy 4×4 match battle | **Done** (archived) |
 | **Balance Tools** | Debug Log + Dummy Player for data-driven tuning | **Planned** (docs only — implement next) |
-| **MVP 2** | 6×6, colors, mana, multi-enemy, money, … | Steps 1–7 **Done**; **8+ paused** until Balance Tools land |
+| **MVP 2** | 6×6, colors, mana, multi-enemy, money, … | Steps 1–9 **Done**; Step 10 pending |
 | **Run / playmat** | See Game Progression Elements Design | After battle loop feels good |
 
 ---
@@ -69,9 +69,9 @@ Play (or batch) and capture: session win %, common loss pattern (e.g. Assassin c
 | 5    | Color-match longer fade + enemy hurry                    | **Done**                         |
 | 6    | Mana bar + autofire bonus attack (default target)        | **Done**                         |
 | 7    | CombatDirector + **2 enemies** (own HP/timer/damage)     | **Done**                         |
-| 8    | Money on kill (HUD stub)                                 | **Paused** — after Balance Tools |
-| 9    | One non-damage enemy action (optional stretch)           | Pending                          |
-| 10   | Pair composition tuning pass                             | Pending (uses Balance Tools)     |
+| 8    | Money on kill (HUD stub)                                 | **Done**                         |
+| 9    | One non-damage enemy action (optional stretch)           | **Done**                         |
+| 10   | Pair composition tuning pass                             | Pending (use Balance Tools when ready) |
 | —    | Playmat map stub (see Game Progression Elements Design)  | **After** battle steps feel good |
 
 ---
@@ -166,15 +166,19 @@ Split single-enemy Combat into roster. Example: tank + assassin with different i
 
 ---
 
-### Step 8 — Money stub *(paused — after Balance Tools)*
+### Step 8 — Money stub ✅
 
 On `enemy_defeated`, add money; show on HUD. No shop yet.
 
+**Done:** `Combat.money` +10 per kill; HUD `Gold` label; last-effect line shows "+10 gold".
+
 ---
 
-### Step 9 — Stretch: non-damage action
+### Step 9 — Stretch: non-damage action ✅
 
 One enemy heals ally or debuffs selector speed. Only after Step 7 is fun.
+
+**Done:** Each battle shuffles Tank, Cleric, and Assassin and keeps two. Specials start after a fixed number of swings: Tank 4, Cleric 3, Assassin 5. The special timer then fills like an attack.
 
 ---
 
@@ -203,7 +207,7 @@ Follow [GAME_PROGRESSION_ELEMENTS_DESIGN.md](GAME_PROGRESSION_ELEMENTS_DESIGN.md
 - [x] Bonus attack autofires  
 - [x] At least two simultaneous enemies with distinct timings  
 - [x] Win/lose + restart still work  
-- [ ] Money visible after a kill  
+- [x] Money visible after a kill  
 - [ ] Balance Tools implemented (Debug Log + Dummy Player) for Step 10  
 
 ---
