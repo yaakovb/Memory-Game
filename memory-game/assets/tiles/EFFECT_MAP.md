@@ -2,11 +2,11 @@
 
 | Filename stem | `pair_effect_id` | Effect |
 |---------------|------------------|--------|
-| `sword` | 0 | Attack |
-| `medicine` | 1 | Heal |
+| `attack` | 0 | Attack |
+| `heal` | 1 | Heal |
 | `slow` | 2 | Slow (snail) |
-| `haste` | 3 | Speed (winged shoe) |
-| `hammer` | 4 | Upgrade |
+| `speed` | 3 | Speed (winged shoe) |
+| `upgrade` | 4 | Upgrade (hammer) |
 
 Lookup pattern: `res://assets/tiles/{blue,yellow,purple,orange}-{stem}.png`
 
