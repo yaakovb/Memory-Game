@@ -5,14 +5,10 @@
 [node name="Tile" type="Node2D" unique_id=371637966]
 script = ExtResource("1_ts3a1")
 
-[node name="Face" type="ColorRect" parent="." unique_id=1540866695]
-offset_right = 128.0
-offset_bottom = 128.0
-color = Color(0.22745098, 0.22745098, 0.22745098, 1)
-
 [node name="Icon" type="TextureRect" parent="." unique_id=1815349202]
 visible = false
 clip_contents = true
+texture_filter = 4
 anchors_preset = -1
 offset_left = 0.0
 offset_top = 0.0

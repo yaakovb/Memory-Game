@@ -3,12 +3,13 @@ extends Node
 
 signal hp_changed
 signal player_defeated
-signal enemy_defeated(enemy: Enemy)
 signal all_enemies_defeated
 signal mana_changed(current: float, maximum: float)
-signal bonus_attack_fired(damage: int)
 signal money_changed(money: int)
 signal combat_log(description: String)
+## No listeners yet. Hooks for the planned Balance Tools.
+signal enemy_defeated(enemy: Enemy)
+signal bonus_attack_fired(damage: int)
 
 @export var player_max_hp := 30
 
@@ -75,7 +76,6 @@ func _make_tank() -> Enemy:
 	enemy.special = Enemy.Special.ARMOR
 	enemy.attacks_until_special = TANK_SPECIAL_EVERY
 	enemy.armor_duration = TANK_ARMOR_DURATION
-	enemy._roll_special_gap()
 	return enemy
 
 
@@ -84,7 +84,6 @@ func _make_cleric() -> Enemy:
 	enemy.special = Enemy.Special.HEAL
 	enemy.attacks_until_special = CLERIC_SPECIAL_EVERY
 	enemy.heal_amount = CLERIC_HEAL
-	enemy._roll_special_gap()
 	return enemy
 
 
@@ -93,7 +92,6 @@ func _make_assassin() -> Enemy:
 	enemy.special = Enemy.Special.STRIKE
 	enemy.attacks_until_special = ASSASSIN_SPECIAL_EVERY
 	enemy.special_damage = ASSASSIN_SPECIAL_DAMAGE
-	enemy._roll_special_gap()
 	return enemy
 
 
@@ -103,16 +101,16 @@ func _process(delta: float) -> void:
 
 	var slow_mult := get_slow_multiplier()
 	for enemy in enemies:
-		var action: Dictionary = enemy.advance(delta, slow_mult)
+		var action := enemy.advance(delta, slow_mult)
 		if action.attack:
 			damage_player(enemy.damage)
-		if int(action.special_damage) > 0:
-			damage_player(int(action.special_damage))
-			combat_log.emit("%s strikes for %d" % [enemy.display_name, int(action.special_damage)])
+		if action.special_damage > 0:
+			damage_player(action.special_damage)
+			combat_log.emit("%s strikes for %d" % [enemy.display_name, action.special_damage])
 		if action.armor:
 			combat_log.emit("%s raises armor" % enemy.display_name)
-		if int(action.heal) > 0:
-			_heal_most_wounded(int(action.heal), enemy)
+		if action.heal > 0:
+			_heal_most_wounded(action.heal, enemy)
 
 	if _slow_timer > 0.0:
 		_slow_timer -= delta
@@ -132,12 +130,13 @@ func damage_enemy(amount: int) -> void:
 	var target := get_default_target()
 	if target == null:
 		return
-	target.take_damage(amount)
+	var dealt := target.take_damage(amount)
 	hp_changed.emit()
+	combat_log.emit("Hit %s for %d" % [target.display_name, dealt])
 	if not target.is_alive():
 		money += MONEY_PER_KILL
 		money_changed.emit(money)
-		combat_log.emit("+%d gold" % MONEY_PER_KILL)
+		combat_log.emit("%s defeated, +%d gold" % [target.display_name, MONEY_PER_KILL])
 		enemy_defeated.emit(target)
 		if not has_living_enemies():
 			all_enemies_defeated.emit()
@@ -163,14 +162,6 @@ func _heal_most_wounded(amount: int, source: Enemy) -> void:
 	target.heal(amount)
 	hp_changed.emit()
 	combat_log.emit("%s heals %s +%d" % [source.display_name, target.display_name, amount])
-
-
-func heal_enemy(amount: int) -> void:
-	var target := get_default_target()
-	if target == null:
-		return
-	target.heal(amount)
-	hp_changed.emit()
 
 
 func add_attack_bonus(amount: int) -> void:
@@ -231,5 +222,6 @@ func _fire_bonus_attack() -> void:
 	mana = 0.0
 	mana_changed.emit(mana, MANA_MAX)
 	var damage := get_player_attack_damage()
+	combat_log.emit("Bonus attack!")
 	damage_enemy(damage)
 	bonus_attack_fired.emit(damage)

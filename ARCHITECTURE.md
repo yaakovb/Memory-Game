@@ -2,7 +2,8 @@
 
 Technical blueprint for Godot 4. Battle rules: [GAME_DESIGN.md](GAME_DESIGN.md). Run/map: [GAME_PROGRESSION_ELEMENTS_DESIGN.md](GAME_PROGRESSION_ELEMENTS_DESIGN.md). Build order: [WORK_PLAN.md](WORK_PLAN.md).
 
-**MVP 1 reference:** [archive/MVP_1/ARCHITECTURE.md](archive/MVP_1/ARCHITECTURE.md).
+**Godot project root:** `memory-game/`  
+**MVP 1 reference:** [archive/MVP_1/](archive/MVP_1/)
 
 ---
 
@@ -10,11 +11,10 @@ Technical blueprint for Godot 4. Battle rules: [GAME_DESIGN.md](GAME_DESIGN.md).
 
 | MVP 1 | MVP 2 |
 |-------|-------|
-| 4×4, match by unique `pair_id` | 6×6, match by **icon + color**; duplicates allowed |
-| One `Combat` enemy | **Enemy roster** — each unit has HP, timer, damage, actions |
-| Mismatch only | Four resolve outcomes (true pair / color match / icon-only / full miss) |
-| — | **Mana bar** → autofire bonus attack |
-| Main = single battle only | Later: Run owns map; Battle receives loadout config |
+| 4×4, match by unique `pair_id` | 6×6, match by **effect + affiliation**; duplicates allowed |
+| One enemy on `Combat` | `Combat` owns a roster of `Enemy` (`RefCounted`) |
+| Mismatch only | Four resolve outcomes |
+| Shared SVG icons + tinted faces | Per-(effect, color) PNG tile art |
 
 ---
 
@@ -23,111 +23,103 @@ Technical blueprint for Godot 4. Battle rules: [GAME_DESIGN.md](GAME_DESIGN.md).
 - **Scene tree** — nodes and ownership
 - **States** — what am I allowed to do now? (`enum` + `match`)
 - **Signals** — what just happened? (decouple Board from Combat)
-
-Prefer composition: e.g. `Enemy` data + behavior, managed by a combat director — not one giant script.
+- Prefer composition: `Enemy` data managed by `Combat`, not one giant script
 
 ---
 
-## Target scene tree (battle)
+## Scene tree (battle)
 
 ```
-Main / BattleRoot (Node)           ← wires systems; later instanced by Run
-├── Board (Node2D)                 ← 6×6 grid, deal, reveal FSM, resolve
-│   └── Tile (×36)                 ← icon + color visuals + states
-├── Selector (Node2D)              ← grid cursor, move cooldown, speed stacks
-├── CombatDirector (Node)          ← player HP, mana, enemy list, win/lose
-│   └── Enemy (×N)                 ← or plain RefCounted/resources driven by director
-├── EffectResolver (Node)          ← effect_id → apply to player / enemies
-└── HUD (CanvasLayer)              ← HP, enemy rows, mana, buffs, end overlay
+Main (Node2D)                  ← wires systems; later instanced by Run
+├── Board (Node2D)             ← 6×6 grid, deal, reveal FSM, resolve
+│   └── Tile (×36)             ← effect + affiliation art + visual states
+├── Selector (Node2D)          ← grid cursor, move cooldown, speed stacks
+├── Combat (Node)              ← player HP, mana, enemy roster, money, win/lose
+├── EffectResolver (Node)      ← Tile.Effect → apply to Combat / Selector
+└── HUD (CanvasLayer)          ← HP, enemy rows, mana, buffs, combat log, end overlay
 ```
-
-**MVP 1 note:** Today `Combat` is a single-enemy node. MVP 2 should evolve it into a **director + per-enemy state** without rewriting Board/Selector from scratch.
 
 ### Responsibilities
 
 | Node | Owns | Does not own |
 |------|------|----------------|
-| **Board** | Grid, deal pool, selection FSM, resolve outcome, tile lockouts | Player HP, mana math, enemy timers |
-| **Tile** | Visual state, `effect_id`, `color_id`, fade tweens | Global match rules |
+| **Board** | Grid, deal pool, selection FSM, resolve outcome, tile lockouts | Player HP, mana, enemy timers |
+| **Tile** | Visual state, `pair_effect_id`, `pair_color_id`, fade tweens | Global match rules |
 | **Selector** | Grid position, move CD, speed stacks | Reveal rules |
-| **CombatDirector** | Player HP, mana bar, bonus attack fire, enemy roster, money reward hook | Pair icon meanings |
-| **Enemy** | Own HP, cooldown, damage, action type | Board |
-| **EffectResolver** | Map effect → calls on director/selector/enemies | Stack storage internals |
-| **HUD** | Display only | Game rules |
+| **Combat** | Player HP, mana, bonus attack, enemy roster, money | Pair meanings |
+| **Enemy** | Own HP, cooldown, damage, special | Board |
+| **EffectResolver** | Map effect → calls on Combat / Selector | Stack storage |
+| **HUD** | Display + combat log | Game rules |
 | **Run** (later) | Map, loadout, shop | Tile matching |
 
 ---
 
 ## Tile & match data
 
+Shared enums live on `Tile`:
+
 ```gdscript
-# Conceptual — not mandated API
-effect_id: int   # icon / what it does
-color_id: int    # 0..3 affiliation
+Tile.Effect { ATTACK, HEAL, SLOW, SPEED, UPGRADE }
+Tile.Affiliation { BLUE, YELLOW, PURPLE, ORANGE }
 ```
 
-**True pair:** `a.effect_id == b.effect_id and a.color_id == b.color_id`  
-Duplicates on the board: several tiles may share the same pair signature; any two that match the test form a pair.
+Deal entries are `Vector2i(effect, affiliation)`. True pair = same effect **and** same affiliation. Duplicates of a signature are allowed.
 
-Optional internal `instance_id` / unused `pair_id` is fine for debugging; **do not** use it as the player match key.
+`Board.STARTING_PAIRS` is the locked 18-pair composition. Composition table: [GAME_DESIGN.md](GAME_DESIGN.md).
 
-**Deal:** `Board.STARTING_PAIRS` is the locked 18-pair composition (`Vector2i(effect_id, color_id)`). Deal duplicates each entry, shuffles, spawns. Composition table lives in [GAME_DESIGN.md](GAME_DESIGN.md).
+Art lookup: `Tile.TILE_ART[Vector2i(effect, affiliation)]` → `assets/tiles/{color}-{effect}.png` (256×256, mipmaps on).
 
 ---
 
 ## Board selection states
 
-Unchanged idea from MVP 1:
-
 ```
 IDLE → ONE_SELECTED → resolve → IDLE
 ```
 
-### Resolve signal proposal
+### Resolve signals
 
-Prefer one rich signal (or a small enum) so Main/Director stay tidy:
+| Outcome | Board emits | Listeners today |
+|---------|-------------|-----------------|
+| True pair | `pair_matched(effect_id)` | EffectResolver |
+| Color match | `color_matched(color_id)` | Main → hurry + mana |
+| Icon-only | `icon_only_matched` | None yet (Balance Tools) |
+| Full miss | `pair_mismatched` | None yet (Balance Tools) |
+| Board empty / redealt | `board_cleared` / `board_dealt` | None yet |
 
-| Outcome | Board emits (proposal) | Listeners |
-|---------|------------------------|-----------|
-| True pair | `pair_matched(effect_id, color_id)` | EffectResolver; Board removes tiles |
-| Color match | `color_matched(color_id)` | CombatDirector (mana + hurry); Board long grey |
-| Icon-only | `reveal_noop()` or `icon_only_matched` | Board short grey; no mana |
-| Full miss | `pair_mismatched` | Board short grey |
-
-Names can vary; keep **one place** that classifies the four outcomes.
+Board owns the classification. Non-pairs call `grey_and_fade` with the matching duration.
 
 ---
 
-## CombatDirector & enemies
+## Combat & enemies
 
 ### Player
 
 - HP / max HP
-- Mana 0..max → on full, **autofire** `bonus_attack` at **default target**
-- Attack bonus (from Upgrade pairs), heal power, etc.
+- Mana 0..100 → on full, **autofire** bonus attack at **default target**, reset to 0
+- Attack bonus from Upgrade pairs
 
 ### Default target (MVP 2)
 
-Pick one policy and document it in code comments + GDD Values:
+**First living enemy** in `Combat.enemies`. Explicit targeting is a later milestone.
 
-- Recommendation: **first living enemy in list**, or **lowest HP living**  
-- Explicit targeting = later milestone
-
-### Enemy unit
+### Enemy unit (`RefCounted`)
 
 | Field | Role |
 |-------|------|
 | `hp` / `max_hp` | |
-| `attack_interval` | Baseline seconds |
-| `attack_damage` | |
-| `timer` | Counts up/down to next action |
-| `action_kind` | `DAMAGE` first; later `HEAL_ALLY`, `DEBUFF_PLAYER`, … |
+| `interval` / `timer` | Baseline seconds; timer counts up |
+| `damage` | Normal swing |
+| `special` | `NONE` / `ARMOR` / `HEAL` / `STRIKE` |
+| `attacks_until_special` | Swings before the special bar starts |
 
-Director ticks all living enemies each frame; on death emit `enemy_defeated(enemy_id)` → money; when none left → `battle_won`.
+`Enemy.advance(delta, slow_multiplier) -> Enemy.Action` returns a typed result (`attack`, `armor`, `heal`, `special_damage`). Combat applies it.
 
-### Slow buff
+Slow applies to **all living enemies**. Color-match hurry advances every living enemy's active timer.
 
-MVP 2 proposal: Slow applies to **all living enemies** (readable). Revisit with targeting.
+On death: +money, `enemy_defeated`, and if none left → `all_enemies_defeated`.
+
+Profiles: [ENEMIES.md](ENEMIES.md).
 
 ---
 
@@ -135,28 +127,33 @@ MVP 2 proposal: Slow applies to **all living enemies** (readable). Revisit with 
 
 | Event | Mana |
 |-------|------|
-| Color match | += tuned amount |
-| Bar full | Autofire bonus attack; reset bar to 0 (or remainder — prefer reset for simplicity) |
+| Color match | += 25 |
+| Bar full | Autofire bonus attack (= player attack damage); reset to 0 |
 
-HUD reads mana via director getters (same push/`_process` pattern as MVP 1 attack bar).
-
-**Current code (Step 6):** mana still lives on `Combat` until Step 7 extracts a director + enemy roster. Behavior matches this table.
+HUD listens to `mana_changed`.
 
 ---
 
-## Signals (battle)
+## Signals (battle, current)
 
-| Signal | Emitter | Typical listeners |
-|--------|---------|-------------------|
-| `pair_matched(effect_id, color_id)` | Board | EffectResolver |
-| `color_matched(color_id)` | Board | CombatDirector |
-| `reveal_resolved(outcome)` | Board | Optional umbrella |
-| `board_cleared` / `board_dealt` | Board | Board redeal / HUD |
-| `mana_changed` | CombatDirector | HUD |
-| `bonus_attack_fired` | CombatDirector | HUD / juice |
-| `enemy_hp_changed` | CombatDirector | HUD |
-| `enemy_defeated` | CombatDirector | Money / HUD |
-| `player_defeated` / `battle_won` | CombatDirector | Main end overlay |
+| Signal | Emitter | Listeners |
+|--------|---------|-----------|
+| `pair_matched(effect_id)` | Board | EffectResolver |
+| `color_matched(color_id)` | Board | Main |
+| `icon_only_matched` / `pair_mismatched` | Board | (Balance Tools later) |
+| `board_cleared` / `board_dealt` | Board | (optional HUD / tools) |
+| `hp_changed` | Combat | HUD |
+| `mana_changed` | Combat | HUD |
+| `money_changed` | Combat | HUD |
+| `combat_log(description)` | Combat / EffectResolver path | HUD (last 4 lines) |
+| `enemy_defeated` / `bonus_attack_fired` | Combat | (Balance Tools later) |
+| `player_defeated` / `all_enemies_defeated` | Combat | Main end overlay |
+
+---
+
+## Combat log
+
+HUD keeps the last **4** lines. Same-frame events (hit + kill gold, bonus attack + hit) all stay readable. Hit lines report **damage that got through armor**.
 
 ---
 
@@ -169,62 +166,61 @@ Run (Node)
 └── Battle instance (packed scene) with BattleConfig
 ```
 
-BattleRoot accepts a `BattleConfig` (player stats, enemy roster, pair pool). Do not entangle map UI into Board.
+Battle receives a config (player stats, enemy roster, pair pool). Do not entangle map UI into Board.
 
 ---
 
-## Balance tools (planned — after MVP 1, before MVP 2 Step 8+)
+## Balance tools (planned)
 
-**Not implemented yet.** Spec only so we know what to build when this milestone starts. See [WORK_PLAN.md](WORK_PLAN.md) Balance Tools (BT-1…BT-3).
+**Not implemented.** Spec: [WORK_PLAN.md](WORK_PLAN.md) Balance Tools (BT-1…BT-3).
 
-| Piece | Role | Why this shape |
-|-------|------|----------------|
-| **`DebugLog` (Autoload)** | Structured events + per-battle + session win/loss | Autoload survives `reload_current_scene()` so dummy batches keep totals |
-| **`DummyPlayer`** | Rule bot: memory of reveals → finish true pairs, else explore | Calls `Board.try_reveal_at` — **same resolve path** as the player; no fake key events |
-| **`Board.try_reveal_at`** | Public reveal API | Human input and bot share one code path (DRY + honest balance) |
+| Piece | Role |
+|-------|------|
+| **`DebugLog` (Autoload)** | Structured events + session win/loss; survives scene reload |
+| **`DummyPlayer`** | Perfect-memory bot via `Board.try_reveal_at` (same path as Space) |
+| **`Board.try_reveal_at`** | Public reveal API for human + bot |
 
-**When implementing:** enable dummy via Main `@export` or ProjectSettings; keep it off by default for human play.  
-Bot win rate is a **ceiling / stress** signal (perfect memory) — confirm tunes by hand.
+Off by default for human play. Bot win rate is a ceiling / stress signal — confirm tunes by hand.
 
 ---
 
-## Folder structure (evolve toward)
+## Folder structure
 
 ```
 Memory-Game/
 ├── GAME_DESIGN.md
 ├── ARCHITECTURE.md
 ├── WORK_PLAN.md
+├── ENEMIES.md
 ├── GAME_PROGRESSION_ELEMENTS_DESIGN.md
 ├── archive/MVP_1/
 └── memory-game/
+    ├── assets/tiles/          ← PNG art + EFFECT_MAP.md
     ├── scenes/
-    │   ├── main/          ← battle entry for now
+    │   ├── main/
     │   ├── board/
     │   ├── selector/
-    │   ├── ui/
-    │   ├── combat/        ← enemy scenes if needed
-    │   └── run/           ← later
+    │   └── ui/
     └── scripts/
         ├── board/
         ├── tile/
-        ├── combat/        ← director + enemy
-        ├── debug/         ← later: DebugLog Autoload + DummyPlayer
+        ├── combat/            ← Combat + Enemy
         ├── effects/
-        ├── run/           ← later
-        └── ui/
+        ├── selector/
+        ├── ui/
+        └── debug/             ← planned: DebugLog + DummyPlayer
 ```
 
 ---
 
 ## Open choices (decide when coding)
 
-| Topic | Options | Lean |
-|-------|---------|------|
-| Enemy representation | Child nodes vs RefCounted list in director | RefCounted/resources first — less scene spam |
-| Color-match hurry | All enemies vs default only | All living |
-| Icon-only / miss hurry | None vs light | None until playtest says otherwise |
-| Deal algorithm | Weighted table vs scripted compositions | Data table in one script/resource |
+| Topic | Lean |
+|-------|------|
+| Enemy representation | `RefCounted` list in Combat (done) |
+| Color-match hurry | All living (done) |
+| Icon-only / miss hurry | None until playtest says otherwise |
+| Deal algorithm | `STARTING_PAIRS` table (done); may become a Resource later |
 
 ---
 

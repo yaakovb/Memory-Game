@@ -3,6 +3,11 @@ extends Node2D
 
 enum State { HIDDEN, REVEALED, GREYED, EMPTY }
 
+## What a true pair does. Board, EffectResolver and the art table all use these.
+enum Effect { ATTACK, HEAL, SLOW, SPEED, UPGRADE }
+## The color group a tile belongs to.
+enum Affiliation { BLUE, YELLOW, PURPLE, ORANGE }
+
 const REVEAL_HOLD_DURATION := 0.35  # tune: time to actually see the second tile
 const MISMATCH_FADE_DURATION := 1.65
 const COLOR_MATCH_FADE_DURATION := 3.15
@@ -11,50 +16,45 @@ const MATCH_POP_DURATION := 0.18
 
 const CARD_BACK := preload("res://assets/tiles/card-back.png")
 
-## Key is Vector2i(effect_id, color_id).
-## effect: 0 attack, 1 heal, 2 slow, 3 speed, 4 upgrade
-## color:  0 blue, 1 yellow, 2 purple, 3 orange
+## Key is Vector2i(Effect, Affiliation). Covers every combination, not only the starting set.
 const TILE_ART := {
-	Vector2i(0, 0): preload("res://assets/tiles/blue-attack.png"),
-	Vector2i(0, 1): preload("res://assets/tiles/yellow-attack.png"),
-	Vector2i(0, 2): preload("res://assets/tiles/purple-attack.png"),
-	Vector2i(0, 3): preload("res://assets/tiles/orange-attack.png"),
-	Vector2i(1, 0): preload("res://assets/tiles/blue-heal.png"),
-	Vector2i(1, 1): preload("res://assets/tiles/yellow-heal.png"),
-	Vector2i(1, 2): preload("res://assets/tiles/purple-heal.png"),
-	Vector2i(1, 3): preload("res://assets/tiles/orange-heal.png"),
-	Vector2i(2, 0): preload("res://assets/tiles/blue-slow.png"),
-	Vector2i(2, 1): preload("res://assets/tiles/yellow-slow.png"),
-	Vector2i(2, 2): preload("res://assets/tiles/purple-slow.png"),
-	Vector2i(2, 3): preload("res://assets/tiles/orange-slow.png"),
-	Vector2i(3, 0): preload("res://assets/tiles/blue-speed.png"),
-	Vector2i(3, 1): preload("res://assets/tiles/yellow-speed.png"),
-	Vector2i(3, 2): preload("res://assets/tiles/purple-speed.png"),
-	Vector2i(3, 3): preload("res://assets/tiles/orange-speed.png"),
-	Vector2i(4, 0): preload("res://assets/tiles/blue-upgrade.png"),
-	Vector2i(4, 1): preload("res://assets/tiles/yellow-upgrade.png"),
-	Vector2i(4, 2): preload("res://assets/tiles/purple-upgrade.png"),
-	Vector2i(4, 3): preload("res://assets/tiles/orange-upgrade.png"),
+	Vector2i(Effect.ATTACK, Affiliation.BLUE): preload("res://assets/tiles/blue-attack.png"),
+	Vector2i(Effect.ATTACK, Affiliation.YELLOW): preload("res://assets/tiles/yellow-attack.png"),
+	Vector2i(Effect.ATTACK, Affiliation.PURPLE): preload("res://assets/tiles/purple-attack.png"),
+	Vector2i(Effect.ATTACK, Affiliation.ORANGE): preload("res://assets/tiles/orange-attack.png"),
+	Vector2i(Effect.HEAL, Affiliation.BLUE): preload("res://assets/tiles/blue-heal.png"),
+	Vector2i(Effect.HEAL, Affiliation.YELLOW): preload("res://assets/tiles/yellow-heal.png"),
+	Vector2i(Effect.HEAL, Affiliation.PURPLE): preload("res://assets/tiles/purple-heal.png"),
+	Vector2i(Effect.HEAL, Affiliation.ORANGE): preload("res://assets/tiles/orange-heal.png"),
+	Vector2i(Effect.SLOW, Affiliation.BLUE): preload("res://assets/tiles/blue-slow.png"),
+	Vector2i(Effect.SLOW, Affiliation.YELLOW): preload("res://assets/tiles/yellow-slow.png"),
+	Vector2i(Effect.SLOW, Affiliation.PURPLE): preload("res://assets/tiles/purple-slow.png"),
+	Vector2i(Effect.SLOW, Affiliation.ORANGE): preload("res://assets/tiles/orange-slow.png"),
+	Vector2i(Effect.SPEED, Affiliation.BLUE): preload("res://assets/tiles/blue-speed.png"),
+	Vector2i(Effect.SPEED, Affiliation.YELLOW): preload("res://assets/tiles/yellow-speed.png"),
+	Vector2i(Effect.SPEED, Affiliation.PURPLE): preload("res://assets/tiles/purple-speed.png"),
+	Vector2i(Effect.SPEED, Affiliation.ORANGE): preload("res://assets/tiles/orange-speed.png"),
+	Vector2i(Effect.UPGRADE, Affiliation.BLUE): preload("res://assets/tiles/blue-upgrade.png"),
+	Vector2i(Effect.UPGRADE, Affiliation.YELLOW): preload("res://assets/tiles/yellow-upgrade.png"),
+	Vector2i(Effect.UPGRADE, Affiliation.PURPLE): preload("res://assets/tiles/purple-upgrade.png"),
+	Vector2i(Effect.UPGRADE, Affiliation.ORANGE): preload("res://assets/tiles/orange-upgrade.png"),
 }
 
-@onready var _face: ColorRect = $Face
 @onready var _cover: ColorRect = $Cover
 @onready var _icon: TextureRect = $Icon
 @onready var _selection_outline: Line2D = $SelectionOutline
 
-var pair_id: int = -1
-var pair_color_id: int = -1
 var pair_effect_id: int = -1
+var pair_color_id: int = -1
 var _state := State.HIDDEN
 var _juice_tween: Tween
 ## Grid position from Board — juice tweens temporarily move `position`, then restore this.
 var _grid_position := Vector2.ZERO
 
 
-func setup(id: int, color_id: int, effect_id: int) -> void:
-	pair_id = id
-	pair_color_id = color_id
+func setup(effect_id: int, color_id: int) -> void:
 	pair_effect_id = effect_id
+	pair_color_id = color_id
 	_grid_position = position
 	_reset_visuals()
 
@@ -63,7 +63,6 @@ func reveal() -> void:
 	if _state == State.EMPTY:
 		return
 	_state = State.REVEALED
-	_face.visible = false
 	_icon.modulate = Color.WHITE
 	_icon.texture = TILE_ART[Vector2i(pair_effect_id, pair_color_id)]
 	_icon.visible = true
@@ -75,16 +74,6 @@ func conceal() -> void:
 		return
 	_state = State.HIDDEN
 	_reset_visuals()
-
-
-func make_empty() -> void:
-	_kill_juice_tween()
-	_state = State.EMPTY
-	_restore_transform()
-	_face.visible = false
-	_icon.visible = false
-	_cover.modulate.a = 0.0
-	_selection_outline.visible = false
 
 
 ## Scale-up + fade out. Board emits match effects immediately; this is visual only.
@@ -129,7 +118,6 @@ func set_selected_outline(show_outline: bool) -> void:
 func _reset_visuals() -> void:
 	_kill_juice_tween()
 	_restore_transform()
-	_face.visible = false
 	_icon.modulate = Color.WHITE
 	_icon.texture = CARD_BACK
 	_icon.visible = true
@@ -145,7 +133,6 @@ func _apply_centered_scale(s: float, origin: Vector2, half: Vector2) -> void:
 
 func _finish_match_pop() -> void:
 	_restore_transform()
-	_face.visible = false
 	_icon.visible = false
 	_cover.modulate.a = 0.0
 	_selection_outline.visible = false

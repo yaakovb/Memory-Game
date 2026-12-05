@@ -6,38 +6,44 @@ const CELL_SIZE := 128
 const TILE_GAP := 10
 const BOARD_MARGIN := 6
 
-## One entry per pair: Vector2i(effect_id, color_id).
-## effect: 0 Attack, 1 Heal, 2 Slow, 3 Speed, 4 Upgrade
-## color:  0 Blue, 1 Yellow, 2 Purple, 3 Orange
-## Totals: 6 Blue, 5 Purple, 4 Orange, 3 Yellow — duplicates allowed.
+## One entry per pair: Vector2i(Tile.Effect, Tile.Affiliation). Duplicates allowed.
+## Totals: 6 Blue, 5 Purple, 4 Orange, 3 Yellow.
 const STARTING_PAIRS: Array[Vector2i] = [
 	# Attack ×10
-	Vector2i(0, 0), Vector2i(0, 0), Vector2i(0, 0), # Blue ×3
-	Vector2i(0, 2), Vector2i(0, 2), Vector2i(0, 2), # Purple ×3
-	Vector2i(0, 1), Vector2i(0, 1), # Yellow ×2
-	Vector2i(0, 3), Vector2i(0, 3), # Orange ×2
+	Vector2i(Tile.Effect.ATTACK, Tile.Affiliation.BLUE),
+	Vector2i(Tile.Effect.ATTACK, Tile.Affiliation.BLUE),
+	Vector2i(Tile.Effect.ATTACK, Tile.Affiliation.BLUE),
+	Vector2i(Tile.Effect.ATTACK, Tile.Affiliation.PURPLE),
+	Vector2i(Tile.Effect.ATTACK, Tile.Affiliation.PURPLE),
+	Vector2i(Tile.Effect.ATTACK, Tile.Affiliation.PURPLE),
+	Vector2i(Tile.Effect.ATTACK, Tile.Affiliation.YELLOW),
+	Vector2i(Tile.Effect.ATTACK, Tile.Affiliation.YELLOW),
+	Vector2i(Tile.Effect.ATTACK, Tile.Affiliation.ORANGE),
+	Vector2i(Tile.Effect.ATTACK, Tile.Affiliation.ORANGE),
 	# Heal ×3
-	Vector2i(1, 0), # Blue
-	Vector2i(1, 2), # Purple
-	Vector2i(1, 3), # Orange
+	Vector2i(Tile.Effect.HEAL, Tile.Affiliation.BLUE),
+	Vector2i(Tile.Effect.HEAL, Tile.Affiliation.PURPLE),
+	Vector2i(Tile.Effect.HEAL, Tile.Affiliation.ORANGE),
 	# Slow ×2
-	Vector2i(2, 0), # Blue
-	Vector2i(2, 1), # Yellow
+	Vector2i(Tile.Effect.SLOW, Tile.Affiliation.BLUE),
+	Vector2i(Tile.Effect.SLOW, Tile.Affiliation.YELLOW),
 	# Speed ×2
-	Vector2i(3, 0), # Blue
-	Vector2i(3, 2), # Purple
+	Vector2i(Tile.Effect.SPEED, Tile.Affiliation.BLUE),
+	Vector2i(Tile.Effect.SPEED, Tile.Affiliation.PURPLE),
 	# Upgrade ×1
-	Vector2i(4, 3), # Orange
+	Vector2i(Tile.Effect.UPGRADE, Tile.Affiliation.ORANGE),
 ]
 
 @export var tile_scene: PackedScene = preload("res://scenes/board/Tile.tscn")
 
-enum SelectionState { IDLE, ONE_SELECTED, RESOLVING }
+enum SelectionState { IDLE, ONE_SELECTED }
 
-signal pair_matched(effect_id: int)       # keep
-signal color_matched(color_id: int)       # new — mana stub + hurry
-signal icon_only_matched                  # new — optional; or fold into mismatch
-signal pair_mismatched                    # full miss only
+## One signal per reveal outcome. Only the first two have listeners today;
+## the rest are hooks for the planned Balance Tools.
+signal pair_matched(effect_id: int)
+signal color_matched(color_id: int)
+signal icon_only_matched
+signal pair_mismatched
 signal board_cleared
 signal board_dealt
 
@@ -82,7 +88,7 @@ func _spawn_grid() -> void:
 			tile.position = grid_to_world(Vector2i(x, y))
 			add_child(tile)
 			var sig: Vector2i = signatures[index]
-			tile.setup(-1, sig.y, sig.x)
+			tile.setup(sig.x, sig.y)
 			index += 1
 			_tiles[Vector2i(x, y)] = tile
 
@@ -147,8 +153,6 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _try_reveal_selected_tile() -> void:
-	if _selection_state == SelectionState.RESOLVING:
-		return
 	if _selector == null:
 		return
 
@@ -166,7 +170,6 @@ func _try_reveal_selected_tile() -> void:
 			tile.set_selected_outline(true)
 			_update_selector_outline()
 		SelectionState.ONE_SELECTED:
-			_selection_state = SelectionState.RESOLVING
 			_second_tile = tile
 			_resolve_pair()
 
@@ -195,20 +198,20 @@ func _resolve_pair() -> void:
 			await get_tree().create_timer(Tile.MATCH_POP_DURATION).timeout
 			board_cleared.emit()
 			_deal_new_board()
-	elif same_effect:
-		_resolve_mismatch(first, second)
 	elif same_color:
 		color_matched.emit(first.pair_color_id)
-		first.grey_and_fade(Tile.COLOR_MATCH_FADE_DURATION)
-		second.grey_and_fade(Tile.COLOR_MATCH_FADE_DURATION)
+		_hide_again(first, second, Tile.COLOR_MATCH_FADE_DURATION)
+	elif same_effect:
+		icon_only_matched.emit()
+		_hide_again(first, second, Tile.MISMATCH_FADE_DURATION)
 	else:
-		_resolve_mismatch(first, second)
+		pair_mismatched.emit()
+		_hide_again(first, second, Tile.MISMATCH_FADE_DURATION)
 
 
-func _resolve_mismatch(first: Tile, second: Tile) -> void:
-	pair_mismatched.emit()
-	first.grey_and_fade(Tile.MISMATCH_FADE_DURATION)
-	second.grey_and_fade(Tile.MISMATCH_FADE_DURATION)
+func _hide_again(first: Tile, second: Tile, fade_duration: float) -> void:
+	first.grey_and_fade(fade_duration)
+	second.grey_and_fade(fade_duration)
 
 
 func _update_selector_outline() -> void:

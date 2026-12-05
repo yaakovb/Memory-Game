@@ -1,13 +1,23 @@
 # Tile filenames ↔ game effects
 
-| Filename stem | `pair_effect_id` | Effect |
-|---------------|------------------|--------|
-| `attack` | 0 | Attack |
-| `heal` | 1 | Heal |
-| `slow` | 2 | Slow (snail) |
-| `speed` | 3 | Speed (winged shoe) |
-| `upgrade` | 4 | Upgrade (hammer) |
+Enums live on `Tile`:
 
-Lookup pattern: `res://assets/tiles/{blue,yellow,purple,orange}-{stem}.png`
+| Filename stem | `Tile.Effect` | Int |
+|---------------|---------------|----:|
+| `attack` | `ATTACK` | 0 |
+| `heal` | `HEAL` | 1 |
+| `slow` | `SLOW` | 2 |
+| `speed` | `SPEED` | 3 |
+| `upgrade` | `UPGRADE` | 4 |
+
+| Color prefix | `Tile.Affiliation` | Int |
+|--------------|--------------------|----:|
+| `blue` | `BLUE` | 0 |
+| `yellow` | `YELLOW` | 1 |
+| `purple` | `PURPLE` | 2 |
+| `orange` | `ORANGE` | 3 |
+
+Lookup pattern: `res://assets/tiles/{color}-{stem}.png`  
+Art size in repo: **256×256** PNG, mipmaps on, drawn at 128 px.
 
 Each affiliation uses a **unique drawing** of that effect, not a recolor.

@@ -12,6 +12,13 @@ var timer: float = 0.0
 
 enum Special { NONE, ARMOR, HEAL, STRIKE }
 
+## What this enemy did in one frame. Combat reads it and applies the results.
+class Action:
+	var attack := false
+	var armor := false
+	var heal := 0
+	var special_damage := 0
+
 ## After this many default attacks, the special timer starts.
 var special := Special.NONE
 var attacks_until_special := 0
@@ -87,8 +94,8 @@ func get_attack_progress(slow_multiplier: float) -> float:
 
 ## One frame. After enough swings, the special timer starts at zero and fills like an attack.
 ## The special fires when that timer finishes, and it does not also swing.
-func advance(delta: float, slow_multiplier: float) -> Dictionary:
-	var result := {"attack": false, "armor": false, "heal": 0, "special_damage": 0}
+func advance(delta: float, slow_multiplier: float) -> Action:
+	var result := Action.new()
 	if not is_alive():
 		return result
 
@@ -115,7 +122,7 @@ func advance(delta: float, slow_multiplier: float) -> Dictionary:
 	return result
 
 
-func _apply_special(result: Dictionary) -> void:
+func _apply_special(result: Action) -> void:
 	match special:
 		Special.ARMOR:
 			armor_timer = armor_duration
@@ -126,11 +133,13 @@ func _apply_special(result: Dictionary) -> void:
 			result.special_damage = special_damage
 
 
-func take_damage(amount: int) -> void:
+## Returns the damage that got through armor.
+func take_damage(amount: int) -> int:
 	var dealt := amount
 	if is_armored() and dealt > 0:
 		dealt = maxi(1, dealt / 2)
 	hp = maxi(hp - dealt, 0)
+	return dealt
 
 
 func heal(amount: int) -> void:

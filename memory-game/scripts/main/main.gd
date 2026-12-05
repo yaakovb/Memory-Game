@@ -20,9 +20,9 @@ func _ready() -> void:
 	_board.color_matched.connect(_on_color_matched)
 	_combat.player_defeated.connect(_on_player_defeated)
 	_combat.all_enemies_defeated.connect(_on_all_enemies_defeated)
-	_combat.bonus_attack_fired.connect(_on_bonus_attack_fired)
+	_combat.mana_changed.connect(_hud.update_mana)
 	_combat.money_changed.connect(_hud.set_money)
-	_combat.combat_log.connect(_hud.set_last_effect)
+	_combat.combat_log.connect(_hud.add_log_line)
 	_on_hp_changed()
 
 
@@ -58,15 +58,10 @@ func _input(event: InputEvent) -> void:
 
 
 func _on_effect_applied(description: String) -> void:
-	_hud.set_last_effect(description)
+	_hud.add_log_line(description)
 
 
 func _on_color_matched(_color_id: int) -> void:
 	_combat.hurry_next_attack()
-	_hud.set_last_effect("Color match +%.0f mana" % Combat.MANA_PER_COLOR_MATCH)
+	_hud.add_log_line("Color match +%.0f mana" % Combat.MANA_PER_COLOR_MATCH)
 	_combat.add_mana(Combat.MANA_PER_COLOR_MATCH)
-	_hud.update_mana(_combat.mana, Combat.MANA_MAX)
-
-
-func _on_bonus_attack_fired(damage: int) -> void:
-	_hud.set_last_effect("Bonus attack: %d damage" % damage)

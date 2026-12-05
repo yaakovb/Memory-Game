@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cp2hsbn5jcdeu"
-path="res://.godot/imported/heal.svg-b86668368d26cf3a59978411cada4d86.ctex"
+uid="uid://dgw8sa37hdnvm"
+path="res://.godot/imported/blue-speed.png-73f715ed3d46137b3b2d294b0d73ae18.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/icons/heal.svg"
-dest_files=["res://.godot/imported/heal.svg-b86668368d26cf3a59978411cada4d86.ctex"]
+source_file="res://assets/tiles/blue-speed.png"
+dest_files=["res://.godot/imported/blue-speed.png-73f715ed3d46137b3b2d294b0d73ae18.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
@@ -38,6 +38,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=0.25
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false
