@@ -62,7 +62,7 @@ layout_mode = 2
 [node name="SpeedLabel" type="Label" parent="VBoxContainer/BuffRow" unique_id=1830277859]
 layout_mode = 2
 
-[node name="LastEffectLabel" type="Label" parent="VBoxContainer" unique_id=444849001]
+[node name="LogLabel" type="Label" parent="VBoxContainer" unique_id=444849001]
 layout_mode = 2
 
 [node name="EndOverlay" type="Control" parent="." unique_id=501783637]

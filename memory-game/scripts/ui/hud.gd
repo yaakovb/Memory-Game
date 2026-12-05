@@ -1,6 +1,8 @@
 class_name HUD
 extends CanvasLayer
 
+const LOG_LINE_COUNT := 4
+
 @export var enemy_row_scene: PackedScene = preload("res://scenes/ui/enemy_hud_row.tscn")
 
 @onready var _player_hp_label: Label = $VBoxContainer/PlayerHPLabel
@@ -11,7 +13,7 @@ extends CanvasLayer
 @onready var _slow_label: Label = $VBoxContainer/BuffRow/SlowLabel
 @onready var _speed_label: Label = $VBoxContainer/BuffRow/SpeedLabel
 @onready var _attack_label: Label = $VBoxContainer/BuffRow/AttackLabel
-@onready var _effects_label: Label = $VBoxContainer/LastEffectLabel
+@onready var _log_label: Label = $VBoxContainer/LogLabel
 
 @onready var _end_overlay: Control = $EndOverlay
 @onready var _end_label: Label = $EndOverlay/CenterContainer/VBoxContainer/EndLabel
@@ -21,6 +23,7 @@ extends CanvasLayer
 var _combat: Combat
 var _selector: Selector
 var _enemy_rows: Array[EnemyHudRow] = []
+var _log_lines: Array[String] = []
 
 
 func setup(combat: Combat, selector: Selector) -> void:
@@ -64,8 +67,12 @@ func set_money(money: int) -> void:
 	_money_label.text = "Gold: %d" % money
 
 
-func set_last_effect(description: String) -> void:
-	_effects_label.text = "Last: %s" % description
+## Newest line at the bottom. Several events in one frame all stay readable.
+func add_log_line(description: String) -> void:
+	_log_lines.append(description)
+	if _log_lines.size() > LOG_LINE_COUNT:
+		_log_lines.pop_front()
+	_log_label.text = "\n".join(_log_lines)
 
 
 func show_battle_end(message: String) -> void:

@@ -151,7 +151,7 @@ A battle can include **N ≥ 1** enemies. Each enemy has its own:
 | Attack damage | Independent |
 | Action kit | At minimum: deal damage; later: heal ally, debuff player, etc. |
 
-**Example:** tank (1 damage / 3 s) + assassin (8 damage / 8 s).
+**Example:** Tank (1 damage / 5 s, armor special) + Assassin (1 damage / 4 s, strike special). Live numbers: [ENEMIES.md](ENEMIES.md).
 
 ### Win / lose
 
@@ -227,10 +227,9 @@ Add one non-damage action only after 2-enemy damage fights feel stable.
 | Mana max | 100 | Unitless progress |
 | Bonus attack damage | = player attack damage | Same as Attack pair for now |
 | Money per kill (stub) | 10 | Flat for now; per-enemy later |
-| Enemy roster | Random 2 of: Tank 16HP/1/5s special every 4; Cleric 10HP/1/5.5s special every 3; Assassin 8HP/1/4s strike 4 every 5 | Tune in Step 10 |
+| Enemy roster | Random 2 of Tank / Cleric / Assassin | See ENEMIES.md; tune in Step 10 |
 | Player max HP | 30 | Scale vs multi-enemy |
-| Gold per kill | 10 | HUD only, no shop |
-| Enemy definitions | Data-driven | Tank / assassin examples |
+| Armor math | Halve incoming (int), min 1 | Base 3 → 1 through armor |
 
 ---
 

@@ -15,21 +15,20 @@ func setup(combat: Combat, selector: Selector) -> void:
 	_selector = selector
 
 
-func apply(pair_id: int) -> void:
-	match pair_id:
-		0:
-			var damage := _combat.get_player_attack_damage()
-			_combat.damage_enemy(damage)
-			effect_applied.emit("Attack %d" % damage)
-		1:
+func apply(effect_id: int) -> void:
+	match effect_id:
+		Tile.Effect.ATTACK:
+			# Combat logs the hit itself, because only it knows what armor let through.
+			_combat.damage_enemy(_combat.get_player_attack_damage())
+		Tile.Effect.HEAL:
 			_combat.heal_player(HEAL_AMOUNT)
 			effect_applied.emit("Heal +%d" % HEAL_AMOUNT)
-		2:
+		Tile.Effect.SLOW:
 			_combat.apply_slow()
 			effect_applied.emit("Slow")
-		3:
+		Tile.Effect.SPEED:
 			_selector.apply_speed()
 			effect_applied.emit("Speed")
-		4:
+		Tile.Effect.UPGRADE:
 			_combat.add_attack_bonus(ATTACK_BONUS)
 			effect_applied.emit("Upgrade +%d" % ATTACK_BONUS)
