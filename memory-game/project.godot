@@ -11,9 +11,14 @@ config_version=5
 [application]
 
 config/name="Memory-Game"
+config/version="0.2.0"
 run/main_scene="uid://dsec05nu8sx6f"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
+
+[autoload]
+
+DebugLog="*res://scripts/debug/debug_log.gd"
 
 [display]
 

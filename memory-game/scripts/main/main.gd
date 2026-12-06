@@ -1,6 +1,13 @@
 extends Node2D
 
+@export var dummy_player_enabled := false
+@export var dummy_max_battles := 10
+@export var dummy_time_scale := 10.0
+## Delay between bot reveal attempts (game seconds; scales with time_scale).
+@export var dummy_think_interval := 0.05
+
 var _battle_ended := false
+var _dummy: DummyPlayer
 
 @onready var _board: Board = $Board
 @onready var _selector: Selector = $Selector
@@ -23,7 +30,41 @@ func _ready() -> void:
 	_combat.mana_changed.connect(_hud.update_mana)
 	_combat.money_changed.connect(_hud.set_money)
 	_combat.combat_log.connect(_hud.add_log_line)
+	DebugLog.bind_battle(_board, _combat)
 	_on_hp_changed()
+	_setup_dummy_if_needed()
+
+
+func _setup_dummy_if_needed() -> void:
+	if not dummy_player_enabled:
+		# Clearing the latch so the next time dummy is turned on, a new batch can start.
+		DebugLog.suppress_dummy_until_disabled = false
+		Engine.time_scale = 1.0
+		_board.set_player_input_enabled(true)
+		return
+
+	if DebugLog.suppress_dummy_until_disabled:
+		Engine.time_scale = 1.0
+		_board.set_player_input_enabled(true)
+		print(
+			"%s Dummy batch already finished — turn off dummy_player_enabled on Main, then on again for a new batch"
+			% DebugLog.prefix()
+		)
+		return
+
+	if not DebugLog.session_batch_active:
+		DebugLog.reset_session()
+		DebugLog.session_batch_active = true
+	Engine.time_scale = dummy_time_scale
+	_board.set_player_input_enabled(false)
+	_dummy = DummyPlayer.new()
+	_dummy.name = "DummyPlayer"
+	add_child(_dummy)
+	_dummy.setup(_board, dummy_think_interval)
+	print(
+		"%s DummyPlayer on — time_scale=%.1f max_battles=%d think=%.2f"
+		% [DebugLog.prefix(), dummy_time_scale, dummy_max_battles, dummy_think_interval]
+	)
 
 
 func _on_hp_changed() -> void:
@@ -31,14 +72,14 @@ func _on_hp_changed() -> void:
 
 
 func _on_player_defeated() -> void:
-	handle_battle_ended("You Lose")
+	handle_battle_ended("You Lose", false)
 
 
 func _on_all_enemies_defeated() -> void:
-	handle_battle_ended("You Win Hurray Hurray")
+	handle_battle_ended("You Win Hurray Hurray", true)
 
 
-func handle_battle_ended(message: String) -> void:
+func handle_battle_ended(message: String, won: bool) -> void:
 	if _battle_ended:
 		return
 
@@ -46,14 +87,41 @@ func handle_battle_ended(message: String) -> void:
 	_combat.set_battle_ended(true)
 	_battle_ended = true
 	_hud.show_battle_end(message)
+	DebugLog.end_battle(won)
+	_maybe_continue_dummy_batch()
+
+
+func _maybe_continue_dummy_batch() -> void:
+	if not dummy_player_enabled:
+		return
+	if DebugLog.suppress_dummy_until_disabled:
+		return
+	if DebugLog.session_battles < dummy_max_battles:
+		# Wall-clock pause so Output can flush; ignore time_scale.
+		await get_tree().create_timer(0.15, true, true).timeout
+		get_tree().reload_current_scene()
+		return
+
+	DebugLog.print_batch_finished()
+	Engine.time_scale = 1.0
+	# Defer so DummyPlayer._process can finish after the killing reveal.
+	if _dummy != null:
+		_dummy.shutdown.call_deferred()
 
 
 func _input(event: InputEvent) -> void:
 	if not _battle_ended:
 		return
+	if (
+		dummy_player_enabled
+		and not DebugLog.suppress_dummy_until_disabled
+		and DebugLog.session_battles < dummy_max_battles
+	):
+		return
 	if event.is_echo():
 		return
 	if event.is_action_pressed("restart"):
+		Engine.time_scale = 1.0
 		get_tree().reload_current_scene()
 
 

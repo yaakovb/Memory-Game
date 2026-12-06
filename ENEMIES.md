@@ -1,6 +1,8 @@
 # Enemies
 
-A battle shuffles **Tank**, **Cleric**, and **Assassin** and keeps **two**. The same profile does not appear twice.
+**Default:** a battle shuffles **Tank**, **Cleric**, and **Assassin** and keeps **two** (`Combat.roster_mode = RANDOM_TWO`). The same profile does not appear twice in that mode.
+
+**Balance override:** on the Combat node set `roster_mode = FIXED` and fill `fixed_roster` (duplicates and 1–N enemies allowed). See [BALANCE_TOOLS.md](BALANCE_TOOLS.md).
 
 Numbers live in `memory-game/scripts/combat/combat.gd`. A player hit is 3 damage before Upgrade. Killing an enemy grants 10 gold.
 

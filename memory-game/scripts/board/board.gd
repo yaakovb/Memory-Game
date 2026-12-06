@@ -38,8 +38,6 @@ const STARTING_PAIRS: Array[Vector2i] = [
 
 enum SelectionState { IDLE, ONE_SELECTED }
 
-## One signal per reveal outcome. Only the first two have listeners today;
-## the rest are hooks for the planned Balance Tools.
 signal pair_matched(effect_id: int)
 signal color_matched(color_id: int)
 signal icon_only_matched
@@ -55,10 +53,15 @@ var _selector: Selector = null
 var _pairs_remaining := 0
 var _first_tile_grid_pos := Vector2i(-1, -1)
 var _battle_ended := false
+var _player_input_enabled := true
 
 
 func set_battle_ended(value: bool) -> void:
 	_battle_ended = value
+
+
+func set_player_input_enabled(enabled: bool) -> void:
+	_player_input_enabled = enabled
 
 
 func setup(selector: Selector) -> void:
@@ -66,7 +69,19 @@ func setup(selector: Selector) -> void:
 
 
 func is_input_blocked() -> bool:
+	return _battle_ended or not _player_input_enabled
+
+
+func is_battle_ended() -> bool:
 	return _battle_ended
+
+
+func get_selection_state() -> SelectionState:
+	return _selection_state
+
+
+func get_first_selected_grid_pos() -> Vector2i:
+	return _first_tile_grid_pos
 
 
 func notify_selector_moved() -> void:
@@ -142,23 +157,26 @@ func get_tile_at(grid_pos: Vector2i) -> Tile:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _battle_ended:
+	if is_input_blocked():
 		return
 	if not event.is_action_pressed("reveal"):
 		return
 	if event.is_echo():
 		return
-
-	_try_reveal_selected_tile()
-
-
-func _try_reveal_selected_tile() -> void:
 	if _selector == null:
 		return
+	try_reveal_at(_selector.grid_position)
 
-	var tile := get_tile_at(_selector.grid_position)
+
+## Shared by Space and DummyPlayer. Returns true if a hidden tile was revealed.
+func try_reveal_at(grid_pos: Vector2i) -> bool:
+	if _battle_ended:
+		return false
+	if _selection_state == SelectionState.ONE_SELECTED and grid_pos == _first_tile_grid_pos:
+		return false
+	var tile := get_tile_at(grid_pos)
 	if tile == null or not tile.is_hidden():
-		return
+		return false
 
 	tile.reveal()
 
@@ -166,12 +184,13 @@ func _try_reveal_selected_tile() -> void:
 		SelectionState.IDLE:
 			_selection_state = SelectionState.ONE_SELECTED
 			_first_tile = tile
-			_first_tile_grid_pos = _selector.grid_position
+			_first_tile_grid_pos = grid_pos
 			tile.set_selected_outline(true)
 			_update_selector_outline()
 		SelectionState.ONE_SELECTED:
 			_second_tile = tile
 			_resolve_pair()
+	return true
 
 
 func _resolve_pair() -> void:
