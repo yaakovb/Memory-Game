@@ -7,11 +7,26 @@ signal all_enemies_defeated
 signal mana_changed(current: float, maximum: float)
 signal money_changed(money: int)
 signal combat_log(description: String)
-## No listeners yet. Hooks for the planned Balance Tools.
+signal player_damaged(amount: int)
+signal player_healed(amount: int)
+signal enemy_damaged(amount: int)
 signal enemy_defeated(enemy: Enemy)
 signal bonus_attack_fired(damage: int)
 
 @export var player_max_hp := 30
+
+## Who shows up this battle. Set on the Combat node for balance runs.
+enum Profile { TANK, CLERIC, ASSASSIN }
+enum RosterMode {
+	## Shuffle Tank/Cleric/Assassin and keep two different profiles.
+	RANDOM_TWO,
+	## Use `fixed_roster` exactly (duplicates allowed, e.g. two Tanks).
+	FIXED,
+}
+
+@export var roster_mode := RosterMode.RANDOM_TWO
+## Used when roster_mode is FIXED. Example: [TANK, ASSASSIN] or [TANK, TANK, CLERIC].
+@export var fixed_roster: Array[Profile] = [Profile.TANK, Profile.ASSASSIN]
 
 const MAX_SLOW_STACKS := 3
 const SLOW_DURATION := 10.0
@@ -23,7 +38,6 @@ const MANA_PER_COLOR_MATCH := 25.0
 
 const MONEY_PER_KILL := 10
 
-## Opening roster. A battle rolls two different profiles from this set.
 const TANK_MAX_HP := 16
 const TANK_DAMAGE := 1
 const TANK_INTERVAL := 5.0
@@ -56,9 +70,30 @@ var _slow_timer := 0.0
 
 func _ready() -> void:
 	player_hp = player_max_hp
-	enemies = _roll_opening_pair()
+	enemies = _build_roster()
 	hp_changed.emit()
 	money_changed.emit(money)
+
+
+func get_roster_names() -> PackedStringArray:
+	var names: PackedStringArray = []
+	for enemy in enemies:
+		names.append(enemy.display_name)
+	return names
+
+
+func _build_roster() -> Array[Enemy]:
+	match roster_mode:
+		RosterMode.FIXED:
+			var fixed: Array[Enemy] = []
+			for profile in fixed_roster:
+				fixed.append(_make_profile(profile))
+			if fixed.is_empty():
+				push_warning("Combat.fixed_roster is empty; falling back to RANDOM_TWO")
+				return _roll_opening_pair()
+			return fixed
+		_:
+			return _roll_opening_pair()
 
 
 func _roll_opening_pair() -> Array[Enemy]:
@@ -69,6 +104,18 @@ func _roll_opening_pair() -> Array[Enemy]:
 	]
 	pool.shuffle()
 	return [pool[0], pool[1]]
+
+
+func _make_profile(profile: Profile) -> Enemy:
+	match profile:
+		Profile.TANK:
+			return _make_tank()
+		Profile.CLERIC:
+			return _make_cleric()
+		Profile.ASSASSIN:
+			return _make_assassin()
+		_:
+			return _make_tank()
 
 
 func _make_tank() -> Enemy:
@@ -120,6 +167,7 @@ func _process(delta: float) -> void:
 
 func damage_player(amount: int) -> void:
 	player_hp = maxi(player_hp - amount, 0)
+	player_damaged.emit(amount)
 	hp_changed.emit()
 	if player_hp <= 0:
 		player_defeated.emit()
@@ -131,6 +179,7 @@ func damage_enemy(amount: int) -> void:
 	if target == null:
 		return
 	var dealt := target.take_damage(amount)
+	enemy_damaged.emit(dealt)
 	hp_changed.emit()
 	combat_log.emit("Hit %s for %d" % [target.display_name, dealt])
 	if not target.is_alive():
@@ -144,6 +193,7 @@ func damage_enemy(amount: int) -> void:
 
 func heal_player(amount: int) -> void:
 	player_hp = mini(player_hp + amount, player_max_hp)
+	player_healed.emit(amount)
 	hp_changed.emit()
 
 

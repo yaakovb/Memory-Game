@@ -1,11 +1,11 @@
 # Memory Arena — Work Plan
 
-Living checklist. Rules: [GAME_DESIGN.md](GAME_DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTURE.md). Run/map: [GAME_PROGRESSION_ELEMENTS_DESIGN.md](GAME_PROGRESSION_ELEMENTS_DESIGN.md). Enemy numbers: [ENEMIES.md](ENEMIES.md).
+Living checklist. Rules: [GAME_DESIGN.md](GAME_DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTURE.md). Run/map: [GAME_PROGRESSION_ELEMENTS_DESIGN.md](GAME_PROGRESSION_ELEMENTS_DESIGN.md). Enemy numbers: [ENEMIES.md](ENEMIES.md). Balance tools: [BALANCE_TOOLS.md](BALANCE_TOOLS.md).
 
 **Godot project:** `memory-game/`  
 **MVP 1 archive:** [archive/MVP_1/](archive/MVP_1/)
 
-**Last updated:** Steps 1–9 done. Cleanup pass (enums, combat log, art size, docs). Next: Step 10 tuning (Balance Tools still planned for measurement).
+**Last updated:** Balance Tools milestone **Done** (BT-0…BT-3). Next: Step 10 tuning (use hand baseline in BALANCE_TOOLS.md).
 
 ---
 
@@ -14,46 +14,28 @@ Living checklist. Rules: [GAME_DESIGN.md](GAME_DESIGN.md). Structure: [ARCHITECT
 | Milestone | Focus | Status |
 | --------- | ----- | ------ |
 | **MVP 1** | Single-enemy 4×4 match battle | **Done** (archived) |
-| **Balance Tools** | Debug Log + Dummy Player for data-driven tuning | **Planned** (docs only) |
+| **Balance Tools** | Debug Log + Dummy Player for data-driven tuning | **Done** |
 | **MVP 2** | 6×6, colors, mana, multi-enemy, money, specials | Steps 1–9 **Done**; Step 10 pending |
 | **Run / playmat** | See Game Progression Elements Design | After battle loop feels good |
 
 ---
 
-## Balance Tools (planned)
+## Balance Tools ✅
 
 Goal: measure the current fight with logs and a rule-based bot so Step 10 tuning is driven by data, not vibes.
 
-**Do not implement until this milestone is explicitly started.** Spec only for now.
+**How to run / baseline:** [BALANCE_TOOLS.md](BALANCE_TOOLS.md).
 
 | Step | Focus | Status |
 | ---- | ----- | ------ |
 | BT-0 | Docs — insert this milestone into Architecture / Work Plan | **Done** |
-| BT-1 | **Debug Log** (Autoload) — structured events + battle/session summary | **Planned** |
-| BT-2 | **Dummy Player** — memory bot via Board APIs; optional batch restart | **Planned** |
-| BT-3 | Run a short batch; note win rate / death causes; decide next tune | Pending (after BT-1/2) |
+| BT-1 | **Debug Log** (Autoload) — structured events + battle/session summary + version | **Done** |
+| BT-2 | **Dummy Player** — memory bot via `try_reveal_at`; 10× time scale; batch reload | **Done** |
+| BT-3 | First balance read (bot batch + hand sample) | **Done** |
 
-### BT-1 — Debug Log (planned)
+### BT-3 — First balance read ✅
 
-- Autoload `DebugLog` so counters survive `reload_current_scene()` during batch runs.
-- Record: true pair / color match / icon-only / miss, damage dealt/taken, heals, bonus attacks, kills, win/lose.
-- Print to Godot Output; keep a per-battle dict + session win/loss totals.
-- Board already emits `icon_only_matched` separately from `pair_mismatched` for telemetry.
-
-**Intended files:** `scripts/debug/debug_log.gd`, wiring in `main.gd` / `combat.gd`.
-
-### BT-2 — Dummy Player (planned)
-
-- Rule bot with **perfect memory** of revealed tiles: finish known true pairs, else explore.
-- Call a public `Board.try_reveal_at` (same resolve path as Space) — no fake InputEvents.
-- Off by default. Enable via Main export or ProjectSettings (e.g. `memory_arena/dummy_player`).
-- Auto-restart until a configurable `max_matches` for batch runs.
-
-**Intended files:** `scripts/debug/dummy_player.gd`, `Board.try_reveal_at`, `main.gd`.
-
-### BT-3 — First balance read
-
-Play (or batch) and capture: session win %, common loss pattern, color-match frequency vs true pairs. Feed Step 10.
+Bot batch: 15W / 0L (ceiling). Hand sample (n=4): 3W / 1L, ~90–120 s, ~41 flips, ~27 dmg_taken. Assassin pressure shows up in hand losses/damage; bot `dmg_taken` is not trustworthy for Step 10. Snapshot lives in BALANCE_TOOLS.md.
 
 ---
 
@@ -147,7 +129,8 @@ Follow [GAME_PROGRESSION_ELEMENTS_DESIGN.md](GAME_PROGRESSION_ELEMENTS_DESIGN.md
 - [x] Win/lose + restart still work  
 - [x] Money visible after a kill  
 - [x] Enemy specials (armor / heal / strike)  
-- [ ] Balance Tools implemented (Debug Log + Dummy Player) for Step 10  
+- [x] Balance Tools implemented (Debug Log + Dummy Player) for Step 10  
+- [x] BT-3 first batch read recorded before major number changes  
 
 ---
 

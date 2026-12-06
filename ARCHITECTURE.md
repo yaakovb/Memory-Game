@@ -83,8 +83,8 @@ IDLE → ONE_SELECTED → resolve → IDLE
 |---------|-------------|-----------------|
 | True pair | `pair_matched(effect_id)` | EffectResolver |
 | Color match | `color_matched(color_id)` | Main → hurry + mana |
-| Icon-only | `icon_only_matched` | None yet (Balance Tools) |
-| Full miss | `pair_mismatched` | None yet (Balance Tools) |
+| Icon-only | `icon_only_matched` | DebugLog |
+| Full miss | `pair_mismatched` | DebugLog |
 | Board empty / redealt | `board_cleared` / `board_dealt` | None yet |
 
 Board owns the classification. Non-pairs call `grey_and_fade` with the matching duration.
@@ -140,14 +140,16 @@ HUD listens to `mana_changed`.
 |--------|---------|-----------|
 | `pair_matched(effect_id)` | Board | EffectResolver |
 | `color_matched(color_id)` | Board | Main |
-| `icon_only_matched` / `pair_mismatched` | Board | (Balance Tools later) |
-| `board_cleared` / `board_dealt` | Board | (optional HUD / tools) |
+| `icon_only_matched` / `pair_mismatched` | Board | DebugLog |
+| `board_cleared` / `board_dealt` | Board | DummyPlayer (board_dealt clears memory) |
 | `hp_changed` | Combat | HUD |
 | `mana_changed` | Combat | HUD |
 | `money_changed` | Combat | HUD |
 | `combat_log(description)` | Combat / EffectResolver path | HUD (last 4 lines) |
-| `enemy_defeated` / `bonus_attack_fired` | Combat | (Balance Tools later) |
-| `player_defeated` / `all_enemies_defeated` | Combat | Main end overlay |
+| `player_damaged` / `player_healed` | Combat | DebugLog |
+| `enemy_damaged` | Combat | DebugLog (`dmg_dealt`) |
+| `enemy_defeated` / `bonus_attack_fired` | Combat | DebugLog |
+| `player_defeated` / `all_enemies_defeated` | Combat | Main end overlay + DebugLog via Main |
 
 ---
 
@@ -170,17 +172,18 @@ Battle receives a config (player stats, enemy roster, pair pool). Do not entangl
 
 ---
 
-## Balance tools (planned)
+## Balance tools
 
-**Not implemented.** Spec: [WORK_PLAN.md](WORK_PLAN.md) Balance Tools (BT-1…BT-3).
+**Milestone done.** How to run + BT-3 baseline: [BALANCE_TOOLS.md](BALANCE_TOOLS.md). Checklist: [WORK_PLAN.md](WORK_PLAN.md).
 
 | Piece | Role |
 |-------|------|
-| **`DebugLog` (Autoload)** | Structured events + session win/loss; survives scene reload |
-| **`DummyPlayer`** | Perfect-memory bot via `Board.try_reveal_at` (same path as Space) |
-| **`Board.try_reveal_at`** | Public reveal API for human + bot |
+| **`DebugLog` (Autoload)** | Always-on counters + session win/loss; versioned Output; survives scene reload |
+| **`DummyPlayer`** | Perfect-memory bot via `Board.try_reveal_at`; batch at `Engine.time_scale` 10× |
+| **`Board.try_reveal_at`** | Public reveal API for human Space and bot |
+| **Roster exports** | `Combat.roster_mode` / `fixed_roster` for fixed matchups |
 
-Off by default for human play. Bot win rate is a ceiling / stress signal — confirm tunes by hand.
+Dummy off by default (Main Inspector). Bot win rate is a ceiling — confirm Step 10 tunes by hand at 1×. Bot-only edits do not bump `config/version`.
 
 ---
 
@@ -191,6 +194,7 @@ Memory-Game/
 ├── GAME_DESIGN.md
 ├── ARCHITECTURE.md
 ├── WORK_PLAN.md
+├── BALANCE_TOOLS.md
 ├── ENEMIES.md
 ├── GAME_PROGRESSION_ELEMENTS_DESIGN.md
 ├── archive/MVP_1/
@@ -208,7 +212,7 @@ Memory-Game/
         ├── effects/
         ├── selector/
         ├── ui/
-        └── debug/             ← planned: DebugLog + DummyPlayer
+        └── debug/             ← DebugLog (autoload) + DummyPlayer
 ```
 
 ---
