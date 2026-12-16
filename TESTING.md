@@ -48,9 +48,13 @@ Bot `dmg_taken` is optimistic (no cursor time). Use hand play for feel; use the 
 
 ## Manual battle UI / friends playtest
 
-Use the project checklists:
+Living plan: project store `plans/battle-ui.plan.md` (Milestone 1 acceptance table + Milestone 2 playtest prep).
 
-- Battle UI / enemy sidebar: `docs/battle-ui-test-plan.md` (project store)
-- Friends send-out: `docs/playtest-brief.md` (project store)
+Use the project checklists (aligned to that plan):
 
-Before sending a build to friends: dummy off, `RANDOM_TWO` unless demoing a fixed matchup, and at least sections 1–7 of the battle UI plan on that build.
+- Battle UI / enemy sidebar: `docs/battle-ui-test-plan.md` (Milestone 1 · `test-sidebar-coverage`)
+- Friends send-out: `docs/playtest-brief.md` (Milestone 2 · `friends-playtest-prep`)
+
+Keep this test-tooling work on its own PR — do not fold into the main UI redesign PR.
+
+Before sending a build to friends: Milestone 1 checklist signed off on the **UI** build, DummyPlayer off, `RANDOM_TWO` unless demoing a fixed matchup, and the five feedback prompts from the playtest brief.
