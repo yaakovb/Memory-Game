@@ -1,46 +1,8 @@
-[gd_scene load_steps=6 format=3 uid="uid://c21ydhbtl16ea"]
+[gd_scene load_steps=2 format=3 uid="uid://c21ydhbtl16ea"]
 
 [ext_resource type="Script" path="res://scripts/ui/enemy_hud_row.gd" id="1_row"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
-content_margin_left = 10.0
-content_margin_top = 8.0
-content_margin_right = 10.0
-content_margin_bottom = 8.0
-bg_color = Color(0.953, 0.929, 0.878, 1)
-border_width_left = 3
-border_width_top = 3
-border_width_right = 3
-border_width_bottom = 3
-border_color = Color(0.227, 0.208, 0.188, 1)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hp"]
-bg_color = Color(0.82, 0.165, 0.165, 1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_attack"]
-bg_color = Color(0.929, 0.549, 0.122, 1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_special"]
-bg_color = Color(0.247, 0.478, 0.949, 1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
-
 [node name="EnemyHudRow" type="PanelContainer"]
-theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 script = ExtResource("1_row")
 
 [node name="Body" type="VBoxContainer" parent="."]
@@ -120,7 +82,6 @@ theme_override_constants/separation = 6
 custom_minimum_size = Vector2(0, 12)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_styles/fill = SubResource("StyleBoxFlat_hp")
 show_percentage = false
 
 [node name="HPValue" type="Label" parent="Body/TopRow/Info/HPRow"]
@@ -144,15 +105,26 @@ text = "Attack"
 [node name="AttackBar" type="ProgressBar" parent="Body/AttackRow"]
 custom_minimum_size = Vector2(0, 10)
 layout_mode = 2
-theme_override_styles/fill = SubResource("StyleBoxFlat_attack")
 show_percentage = false
 
 [node name="SpecialRow" type="VBoxContainer" parent="Body"]
 layout_mode = 2
 theme_override_constants/separation = 1
 
-[node name="SpecialLabel" type="Label" parent="Body/SpecialRow"]
+[node name="Header" type="HBoxContainer" parent="Body/SpecialRow"]
 layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="SpecialBadge" type="TextureRect" parent="Body/SpecialRow/Header"]
+visible = false
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="SpecialLabel" type="Label" parent="Body/SpecialRow/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.227, 0.208, 0.188, 1)
 theme_override_font_sizes/font_size = 12
 text = "Special"
@@ -160,5 +132,4 @@ text = "Special"
 [node name="SpecialBar" type="ProgressBar" parent="Body/SpecialRow"]
 custom_minimum_size = Vector2(0, 10)
 layout_mode = 2
-theme_override_styles/fill = SubResource("StyleBoxFlat_special")
 show_percentage = false
