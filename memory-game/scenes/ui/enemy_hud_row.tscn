@@ -3,29 +3,41 @@
 [ext_resource type="Script" path="res://scripts/ui/enemy_hud_row.gd" id="1_row"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
-content_margin_left = 8.0
-content_margin_top = 6.0
-content_margin_right = 8.0
-content_margin_bottom = 6.0
-bg_color = Color(0.16, 0.16, 0.18, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.45, 0.45, 0.5, 1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+bg_color = Color(0.953, 0.929, 0.878, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.227, 0.208, 0.188, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hp"]
-bg_color = Color(0.82, 0.16, 0.16, 1)
+bg_color = Color(0.82, 0.165, 0.165, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_attack"]
-bg_color = Color(0.93, 0.55, 0.12, 1)
+bg_color = Color(0.929, 0.549, 0.122, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_special"]
-bg_color = Color(0.25, 0.48, 0.95, 1)
+bg_color = Color(0.247, 0.478, 0.949, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
 
 [node name="EnemyHudRow" type="PanelContainer"]
 theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
@@ -33,38 +45,120 @@ script = ExtResource("1_row")
 
 [node name="Body" type="VBoxContainer" parent="."]
 layout_mode = 2
-theme_override_constants/separation = 2
+theme_override_constants/separation = 5
 
-[node name="NameLabel" type="Label" parent="Body"]
+[node name="TopRow" type="HBoxContainer" parent="Body"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.92, 0.35, 1)
-theme_override_font_sizes/font_size = 20
+theme_override_constants/separation = 8
+
+[node name="PortraitStack" type="Control" parent="Body/TopRow"]
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+size_flags_vertical = 0
+
+[node name="Portrait" type="TextureRect" parent="Body/TopRow/PortraitStack"]
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TargetBadge" type="TextureRect" parent="Body/TopRow/PortraitStack"]
+visible = false
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -30.0
+offset_top = -6.0
+offset_right = 2.0
+offset_bottom = 22.0
+grow_horizontal = 0
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ArmorBadge" type="TextureRect" parent="Body/TopRow/PortraitStack"]
+visible = false
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = -4.0
+offset_top = -28.0
+offset_right = 22.0
+offset_bottom = 2.0
+grow_vertical = 0
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Info" type="VBoxContainer" parent="Body/TopRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 3
+
+[node name="HeaderRow" type="HBoxContainer" parent="Body/TopRow/Info"]
+layout_mode = 2
+
+[node name="NameLabel" type="Label" parent="Body/TopRow/Info/HeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.118, 0.102, 0.094, 1)
+theme_override_font_sizes/font_size = 18
 text = "Enemy"
 
-[node name="HPBar" type="ProgressBar" parent="Body"]
-custom_minimum_size = Vector2(200, 16)
+[node name="HPRow" type="HBoxContainer" parent="Body/TopRow/Info"]
 layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="HPBar" type="ProgressBar" parent="Body/TopRow/Info/HPRow"]
+custom_minimum_size = Vector2(0, 12)
+layout_mode = 2
+size_flags_horizontal = 3
 theme_override_styles/fill = SubResource("StyleBoxFlat_hp")
 show_percentage = false
 
-[node name="AttackLabel" type="Label" parent="Body"]
+[node name="HPValue" type="Label" parent="Body/TopRow/Info/HPRow"]
+custom_minimum_size = Vector2(56, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.118, 0.102, 0.094, 1)
+theme_override_font_sizes/font_size = 12
+text = "0 / 0"
+horizontal_alignment = 2
+
+[node name="AttackRow" type="VBoxContainer" parent="Body"]
+layout_mode = 2
+theme_override_constants/separation = 1
+
+[node name="AttackLabel" type="Label" parent="Body/AttackRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.227, 0.208, 0.188, 1)
+theme_override_font_sizes/font_size = 12
 text = "Attack"
 
-[node name="AttackBar" type="ProgressBar" parent="Body"]
-custom_minimum_size = Vector2(200, 12)
+[node name="AttackBar" type="ProgressBar" parent="Body/AttackRow"]
+custom_minimum_size = Vector2(0, 10)
 layout_mode = 2
 theme_override_styles/fill = SubResource("StyleBoxFlat_attack")
 show_percentage = false
 
-[node name="SpecialLabel" type="Label" parent="Body"]
+[node name="SpecialRow" type="VBoxContainer" parent="Body"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 14
+theme_override_constants/separation = 1
+
+[node name="SpecialLabel" type="Label" parent="Body/SpecialRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.227, 0.208, 0.188, 1)
+theme_override_font_sizes/font_size = 12
 text = "Special"
 
-[node name="SpecialBar" type="ProgressBar" parent="Body"]
-custom_minimum_size = Vector2(200, 12)
+[node name="SpecialBar" type="ProgressBar" parent="Body/SpecialRow"]
+custom_minimum_size = Vector2(0, 10)
 layout_mode = 2
 theme_override_styles/fill = SubResource("StyleBoxFlat_special")
 show_percentage = false
