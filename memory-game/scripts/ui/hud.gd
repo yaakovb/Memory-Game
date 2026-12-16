@@ -5,20 +5,20 @@ const LOG_LINE_COUNT := 4
 
 @export var enemy_row_scene: PackedScene = preload("res://scenes/ui/enemy_hud_row.tscn")
 
-@onready var _player_hp_label: Label = $VBoxContainer/PlayerHPLabel
-@onready var _player_hp_bar: ProgressBar = $VBoxContainer/PlayerHPBar
-@onready var _money_label: Label = $VBoxContainer/MoneyLabel
-@onready var _enemy_list: VBoxContainer = $VBoxContainer/EnemyList
+@onready var _player_hp_label: Label = $Sidebar/VBox/PlayerBlock/PlayerHPLabel
+@onready var _player_hp_bar: ProgressBar = $Sidebar/VBox/PlayerBlock/PlayerHPBar
+@onready var _money_label: Label = $Sidebar/VBox/PlayerBlock/MoneyLabel
+@onready var _enemy_list: VBoxContainer = $Sidebar/VBox/EnemyList
 
-@onready var _slow_label: Label = $VBoxContainer/BuffRow/SlowLabel
-@onready var _speed_label: Label = $VBoxContainer/BuffRow/SpeedLabel
-@onready var _attack_label: Label = $VBoxContainer/BuffRow/AttackLabel
-@onready var _log_label: Label = $VBoxContainer/LogLabel
+@onready var _slow_label: Label = $Sidebar/VBox/BuffRow/SlowLabel
+@onready var _speed_label: Label = $Sidebar/VBox/BuffRow/SpeedLabel
+@onready var _attack_label: Label = $Sidebar/VBox/BuffRow/AttackLabel
+@onready var _log_label: Label = $Sidebar/VBox/LogLabel
 
 @onready var _end_overlay: Control = $EndOverlay
 @onready var _end_label: Label = $EndOverlay/CenterContainer/VBoxContainer/EndLabel
 
-@onready var _mana_bar: ProgressBar = $VBoxContainer/ManaProgressBar
+@onready var _mana_bar: ProgressBar = $Sidebar/VBox/ManaBlock/ManaProgressBar
 
 var _combat: Combat
 var _selector: Selector
@@ -53,7 +53,7 @@ func _rebuild_enemy_rows() -> void:
 func refresh_hp() -> void:
 	if _combat == null:
 		return
-	_player_hp_label.text = "Player: %d / %d" % [_combat.player_hp, _combat.player_max_hp]
+	_player_hp_label.text = "Player  %d / %d" % [_combat.player_hp, _combat.player_max_hp]
 	_player_hp_bar.value = _combat.player_hp
 	for row in _enemy_rows:
 		row.refresh_hp()
