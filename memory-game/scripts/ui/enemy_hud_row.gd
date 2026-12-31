@@ -8,7 +8,6 @@ const ENEMIES_DIR := "res://assets/ui/enemies/"
 const HUD_DIR := "res://assets/ui/hud/"
 const PANEL_ENEMY := HUD_DIR + "panel-enemy-ninepatch.png"
 const BADGE_ARMOR := HUD_DIR + "badge-armor.png"
-const BADGE_TARGET := HUD_DIR + "badge-target.png"
 const BAR_TRACK := HUD_DIR + "bar-track.png"
 const BAR_HP := HUD_DIR + "bar-hp-fill.png"
 const BAR_ATTACK := HUD_DIR + "bar-attack-fill.png"
@@ -16,6 +15,7 @@ const BAR_SPECIAL := HUD_DIR + "bar-special-fill.png"
 
 const COLOR_INK := Color(0.118, 0.102, 0.094) # #1E1A18
 const COLOR_MUTED := Color(0.35, 0.33, 0.32)
+const COLOR_TARGET := Color(0.961, 0.824, 0.227) # #F5D23A
 const NINE_PATCH_MARGIN := 32
 
 ## Flat fallbacks if a texture is missing.
@@ -23,8 +23,8 @@ const ATTACK_FILL := Color(0.929, 0.549, 0.122) # #ED8C1F
 const SPECIAL_FILL := Color(0.247, 0.478, 0.949) # #3F7AF2
 const HP_FILL := Color(0.82, 0.165, 0.165) # #D12A2A
 
+@onready var _target_frame: Panel = $TargetFrame
 @onready var _portrait: TextureRect = $Body/TopRow/PortraitStack/Portrait
-@onready var _target_badge: TextureRect = $Body/TopRow/PortraitStack/TargetBadge
 @onready var _armor_badge: TextureRect = $Body/TopRow/PortraitStack/ArmorBadge
 @onready var _name_label: Label = $Body/TopRow/Info/HeaderRow/NameLabel
 @onready var _hp_value: Label = $Body/TopRow/Info/HPRow/HPValue
@@ -40,7 +40,8 @@ var _is_target := false
 var _idle_portrait: Texture2D
 var _hurt_portrait: Texture2D
 var _dead_portrait: Texture2D
-var _panel_style: StyleBox
+var _panel_idle: StyleBox
+var _panel_target: StyleBox
 var _track_style: StyleBox
 var _hp_fill: StyleBox
 var _attack_fill: StyleBox
@@ -74,9 +75,9 @@ func _apply_setup() -> void:
 
 
 func _ensure_styles() -> void:
-	if _panel_style == null:
-		_panel_style = _make_ninepatch(PANEL_ENEMY, 10, 8)
-		if _panel_style == null:
+	if _panel_idle == null:
+		_panel_idle = _make_ninepatch(PANEL_ENEMY, 10, 8)
+		if _panel_idle == null:
 			var flat := StyleBoxFlat.new()
 			flat.content_margin_left = 10
 			flat.content_margin_top = 8
@@ -86,8 +87,9 @@ func _ensure_styles() -> void:
 			flat.set_border_width_all(3)
 			flat.border_color = Color(0.227, 0.208, 0.188)
 			flat.set_corner_radius_all(10)
-			_panel_style = flat
-		add_theme_stylebox_override("panel", _panel_style)
+			_panel_idle = flat
+		_panel_target = _make_target_panel(_panel_idle)
+		_ensure_target_frame()
 
 	if _track_style == null:
 		_track_style = _make_bar_style(BAR_TRACK, Color(0.85, 0.8, 0.72))
@@ -114,6 +116,31 @@ func _make_ninepatch(path: String, margin_h: int, margin_v: int) -> StyleBoxText
 	style.content_margin_right = margin_h
 	style.content_margin_bottom = margin_v
 	return style
+
+
+func _make_target_panel(base: StyleBox) -> StyleBox:
+	var highlighted := base.duplicate()
+	if highlighted is StyleBoxTexture:
+		(highlighted as StyleBoxTexture).modulate_color = Color(1.0, 0.9, 0.42)
+		return highlighted
+	if highlighted is StyleBoxFlat:
+		var flat := highlighted as StyleBoxFlat
+		flat.border_color = COLOR_TARGET
+		flat.set_border_width_all(4)
+		flat.bg_color = Color(1.0, 0.94, 0.7)
+		return flat
+	return highlighted
+
+
+func _ensure_target_frame() -> void:
+	var frame := StyleBoxFlat.new()
+	frame.bg_color = Color(0, 0, 0, 0)
+	frame.border_color = COLOR_TARGET
+	frame.set_border_width_all(4)
+	frame.set_corner_radius_all(10)
+	_target_frame.add_theme_stylebox_override("panel", frame)
+	_target_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_target_frame.visible = false
 
 
 func _make_bar_style(path: String, fallback: Color) -> StyleBox:
@@ -152,9 +179,7 @@ func _cache_portraits() -> void:
 
 func _load_badges() -> void:
 	_armor_badge.texture = _texture_from_png(BADGE_ARMOR)
-	_target_badge.texture = _texture_from_png(BADGE_TARGET)
 	_armor_badge.visible = false
-	_target_badge.visible = false
 	_special_badge.visible = false
 
 
@@ -237,17 +262,20 @@ func _apply_chrome() -> void:
 
 	if not alive:
 		modulate = Color(1, 1, 1, 0.45)
-		_target_badge.visible = false
+		add_theme_stylebox_override("panel", _panel_idle)
+		_target_frame.visible = false
 		_portrait.texture = _dead_portrait if _dead_portrait != null else _idle_portrait
 		_portrait.modulate = Color(0.75, 0.75, 0.75)
 	elif _is_target:
 		modulate = Color.WHITE
-		_target_badge.visible = true
+		add_theme_stylebox_override("panel", _panel_target)
+		_target_frame.visible = true
 		_portrait.texture = _pick_living_portrait()
 		_portrait.modulate = Color.WHITE
 	else:
 		modulate = Color.WHITE
-		_target_badge.visible = false
+		add_theme_stylebox_override("panel", _panel_idle)
+		_target_frame.visible = false
 		_portrait.texture = _pick_living_portrait()
 		_portrait.modulate = Color.WHITE
 
