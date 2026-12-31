@@ -182,13 +182,21 @@ While the dummy is enabled, player reveal and selector move are blocked. The bot
 
 ---
 
+## Related testing
+
+Manual battle-UI / playtest checklists and a headless Enemy regression script are documented in [TESTING.md](TESTING.md). That suite is intentionally separate from DummyPlayer balance batches so UI redesign work is not blocked.
+
+---
+
 ## Files
 
 | Path | Role |
 |------|------|
 | `scripts/debug/debug_log.gd` | Autoload counters + Output |
 | `scripts/debug/dummy_player.gd` | Perfect-memory bot |
+| `scripts/debug/enemy_hud_regression.gd` | Headless Enemy API checks (sidebar-facing) |
 | `scripts/board/board.gd` | `try_reveal_at` |
 | `scripts/combat/combat.gd` | Roster mode + damage hooks for DebugLog |
 | `scripts/main/main.gd` | Exports, bind log, spawn/stop dummy |
 | `project.godot` | Autoload + `config/version` |
+| `TESTING.md` | How to run regression + pointers to manual plans |
