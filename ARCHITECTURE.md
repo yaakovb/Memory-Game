@@ -36,7 +36,7 @@ Main (Node2D)                  ← wires systems; later instanced by Run
 ├── Selector (Node2D)          ← grid cursor, move cooldown, speed stacks
 ├── Combat (Node)              ← player HP, mana, enemy roster, money, win/lose
 ├── EffectResolver (Node)      ← Tile.Effect → apply to Combat / Selector
-└── HUD (CanvasLayer)          ← HP, enemy rows, mana, buffs, combat log, end overlay
+└── HUD (CanvasLayer)          ← right paper rail: player vitals, Threats (EnemyHudRow), mana, buffs, log, end overlay
 ```
 
 ### Responsibilities
